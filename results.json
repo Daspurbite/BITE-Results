@@ -1,0 +1,18 @@
+[
+  {
+    "roll": "105",
+    "name": "Soumen Paul",
+    "dob": "2006-05-14",
+    "examClass": "Computer Final Exam",
+    "examDate": "22/12/2026",
+    "correct": 17,
+    "wrong": 18,
+    "blank": 0,
+    "omrMarks": 34,
+    "omrFullMarks": 70,
+    "practical": 24,
+    "practicalMax": 30,
+    "totalMarks": 100,
+    "obtained": 58
+  }
+]
