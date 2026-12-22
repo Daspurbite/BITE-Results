@@ -129,4 +129,140 @@
 
     <div class="card search-card">
       <h2 style="margin-top:0; font-size:19px;">রেজাল্ট দেখুন</h2>
-      <form id="search
+      <form id="searchForm">
+        <div class="form-grid">
+          <div>
+            <label for="rollInput">Roll Number</label>
+            <input id="rollInput" type="text" placeholder="যেমন: 105" required />
+          </div>
+          <div>
+            <label for="dobInput">Date of Birth</label>
+            <input id="dobInput" type="date" required />
+          </div>
+        </div>
+        <button type="submit">Search Result</button>
+      </form>
+      <div id="errorMsg" class="msg err"></div>
+    </div>
+
+    <div id="marksheetCard" class="card marksheet">
+      <div class="ms-head">
+        <div>
+          <h2 id="stName" style="margin:0 0 4px;"></h2>
+          <div id="stMeta" style="color:var(--muted); font-size:14px;"></div>
+        </div>
+        <div style="text-align:right;">
+          <div id="stStatus" class="badge-pass" style="font-size:18px;"></div>
+          <div id="stDate" style="color:var(--muted); font-size:13px;"></div>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Correct / Details</th>
+            <th>Marks Obtained</th>
+            <th>Full Marks</th>
+          </tr>
+        </thead>
+        <tbody id="msRows"></tbody>
+      </table>
+
+      <button type="button" class="print-btn" onclick="window.print()">Print Marksheet</button>
+    </div>
+  </div>
+
+  <script>
+    let resultsData = [];
+    const isAdmin = new URLSearchParams(window.location.search).get("admin") === "1";
+    if (isAdmin) {
+      document.getElementById("adminBanner").style.display = "block";
+    }
+
+    async function loadResults() {
+      try {
+        const res = await fetch("./results.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("results.json load failed");
+        const data = await res.json();
+        resultsData = Array.isArray(data) ? data : [];
+      } catch (e) {
+        const err = document.getElementById("errorMsg");
+        err.textContent = "রেজাল্ট ডেটা লোড করা যায়নি। রিপোজিটরিতে results.json আছে কি না যাচাই করুন।";
+        err.style.display = "block";
+      }
+    }
+
+    function downloadCurrentJson() {
+      const blob = new Blob([JSON.stringify(resultsData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "results.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("searchForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const roll = document.getElementById("rollInput").value.trim();
+      const dob = document.getElementById("dobInput").value.trim();
+      const err = document.getElementById("errorMsg");
+      const card = document.getElementById("marksheetCard");
+
+      const student = resultsData.find(
+        (r) => String(r.roll).trim() === roll && String(r.dob).trim() === dob
+      );
+
+      if (!student) {
+        card.style.display = "none";
+        err.textContent = "Roll Number বা Date of Birth মেলেনি। সঠিক তথ্য দিয়ে আবার চেষ্টা করুন।";
+        err.style.display = "block";
+        return;
+      }
+
+      err.style.display = "none";
+      document.getElementById("stName").textContent = student.name || "Student";
+      document.getElementById("stMeta").textContent =
+        `Roll: ${student.roll} | DOB: ${student.dob} | Exam: ${student.examClass || ""}`;
+      document.getElementById("stDate").textContent = student.examDate ? `Date: ${student.examDate}` : "";
+
+      const obtained = Number(student.obtained ?? 0);
+      const total = Number(student.totalMarks ?? 100);
+      const pct = total > 0 ? ((obtained / total) * 100).toFixed(1) : "0.0";
+      const statusEl = document.getElementById("stStatus");
+      statusEl.textContent = `${pct}% (${obtained}/${total})`;
+      statusEl.style.color = pct >= 40 ? "var(--success)" : "var(--danger)";
+
+      const omrMarks = Number(student.omrMarks ?? 0);
+      const omrFull = Number(student.omrFullMarks ?? 70);
+      const pracMarks = Number(student.practical ?? 0);
+      const pracFull = Number(student.practicalMax ?? 30);
+
+      document.getElementById("msRows").innerHTML = `
+        <tr>
+          <td>OMR / Theory</td>
+          <td>Correct: ${student.correct ?? "-"}, Wrong: ${student.wrong ?? "-"}, Blank: ${student.blank ?? "-"}</td>
+          <td>${omrMarks}</td>
+          <td>${omrFull}</td>
+        </tr>
+        <tr>
+          <td>Practical</td>
+          <td>Internal / Lab Evaluation</td>
+          <td>${pracMarks}</td>
+          <td>${pracFull}</td>
+        </tr>
+        <tr>
+          <th>Total</th>
+          <th>—</th>
+          <th>${obtained}</th>
+          <th>${total}</th>
+        </tr>
+      `;
+      card.style.display = "block";
+    });
+
+    loadResults();
+  </script>
+</body>
+</html>
