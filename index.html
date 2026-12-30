@@ -143,6 +143,34 @@
     header.app-header, .no-print, .doc-tabs, .editor-toolbar { display: none !important; }
     .a4-sheet { transform: none !important; margin: 0 !important; box-shadow: none !important; }
   }
+  #marksheetWrap,
+.sheet-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#marksheetSheet,
+.a4-sheet {
+  width: 794px;
+  min-width: 794px;
+  flex-shrink: 0;
+  transform: none !important;
+}
+
+@media print {
+  #marksheetWrap,
+  .sheet-wrap {
+    overflow: visible !important;
+  }
+
+  #marksheetSheet,
+  .a4-sheet {
+    width: 100% !important;
+    min-width: 0 !important;
+    transform: none !important;
+  }
+}
 </style>
 </head>
 <body>
